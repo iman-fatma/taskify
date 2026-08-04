@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "11643431085",
+    "project_id": "taskify-625e4",
+    "storage_bucket": "taskify-625e4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:11643431085:android:b6cced253e54b3dee9fe24",
+        "android_client_info": {
+          "package_name": "com.example.taskify"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBRL0LGZYpJ45knsJv_KF_mIyUhMV9k460"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
