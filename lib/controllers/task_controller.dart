@@ -43,11 +43,13 @@ class TaskController extends GetxController {
     required String description,
     required int colorValue,
     required String priority,
+    DateTime? dueDate, // optional — user ne date select ki ho to aayegi
   }) async {
     final newTask = Task(
       title: title,
       description: description,
       date: DateTime.now(),
+      dueDate: dueDate,
       color: Color(colorValue),
       priority: priority,
       id: '',
@@ -73,12 +75,15 @@ class TaskController extends GetxController {
     required String description,
     required int colorValue,
     required String priority,
+    DateTime? dueDate, // null = due date hata do (ya set hi nahi thi)
   }) async {
     await _tasksRef.doc(taskId).update({
       'title': title,
       'description': description,
       'color': colorValue,
       'priority': priority,
+      // null likhne se Firestore mein field null ho jati hai (clear)
+      'dueDate': dueDate != null ? Timestamp.fromDate(dueDate) : null,
     });
   }
 }

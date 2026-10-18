@@ -1,205 +1,250 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Call this from anywhere with a BuildContext to show the custom snackbar:
-///
-/// showTaskCompletedSnackbar(
-///   context,
-///   title: 'TASK COMPLETED! 🎉',
-///   message: '"done" moved to completed archive.',
-///   onUndo: () {
-///     // revert the task's status back to "current"
-///   },
-/// );
-void showTaskCompletedSnackbar(
-    BuildContext context, {
-      required String title,
-      required String message,
-      required VoidCallback onUndo,
-      Duration duration = const Duration(seconds: 20),
-    }) {
-  final messenger = ScaffoldMessenger.of(context);
+enum NeoSnackType { success, error, info, warning }
 
-  // Clears any snackbar already showing first, so they don't stack up
-  // if the user completes multiple tasks quickly.
-  messenger.hideCurrentSnackBar();
+class NeoSnack {
+  NeoSnack._();
 
-  messenger.showSnackBar(
-    SnackBar(
-      // We're rendering our own card look (border, shadow, shape) inside
-      // `content`, so the actual SnackBar chrome needs to get out of the way:
-      // transparent background, zero elevation, zero padding.
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      //behavior: SnackBarBehavior.floating,
-      duration: duration,
-      padding: EdgeInsets.zero,
-      content: _TaskCompletedSnackbarContent(
-        title: title,
-        message: message,
-        onUndo: onUndo,
+  /// FAB.large is 96 wide + 16 gap from the screen edge + 12 gap before the
+  /// snackbar = 124. Change this if you change the FAB size.
+  static const double _fabReserve = 124;
+
+  static void show(
+      BuildContext context, {
+        required String title,
+        required String message,
+        NeoSnackType type = NeoSnackType.success,
+        VoidCallback? onUndo,
+        Duration duration = const Duration(seconds: 4),
+        bool leaveRoomForFab = true,
+      }) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        padding: EdgeInsets.zero,
+        // Right margin keeps the snackbar clear of the FAB.
+        // Bottom 16 lines it up with the FAB's bottom edge.
+        margin: EdgeInsets.fromLTRB(
+          16,
+          0,
+          leaveRoomForFab ? _fabReserve : 20,
+          16,
+        ),
+        clipBehavior: Clip.none, // otherwise the offset shadow gets clipped
         duration: duration,
-        onClose: () => messenger.hideCurrentSnackBar(),
+        content: _NeoSnackContent(
+          title: title,
+          message: message,
+          type: type,
+          onUndo: onUndo,
+          duration: duration,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-class _TaskCompletedSnackbarContent extends StatefulWidget {
+class _NeoSnackContent extends StatefulWidget {
   final String title;
   final String message;
-  final VoidCallback onUndo;
-  final VoidCallback onClose;
+  final NeoSnackType type;
+  final VoidCallback? onUndo;
   final Duration duration;
 
-  const _TaskCompletedSnackbarContent({
+  const _NeoSnackContent({
     required this.title,
     required this.message,
-    required this.onUndo,
-    required this.onClose,
+    required this.type,
     required this.duration,
+    this.onUndo,
   });
 
   @override
-  State<_TaskCompletedSnackbarContent> createState() =>
-      _TaskCompletedSnackbarContentState();
+  State<_NeoSnackContent> createState() => _NeoSnackContentState();
 }
 
-class _TaskCompletedSnackbarContentState
-    extends State<_TaskCompletedSnackbarContent>
+class _NeoSnackContentState extends State<_NeoSnackContent>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  // Palette from the reference image
-  static const Color bgMint = Color(0xFFB9F3D6);
-  static const Color trackGray = Color(0xFFCFE9DC);
-  static const Color progressGreen = Color(0xFF1F9A6C);
-  static const Color undoGreen = Color(0xFF1F9A6C);
+  late final AnimationController _progress;
 
   @override
   void initState() {
     super.initState();
-    // Runs from 1.0 -> 0.0 over the snackbar's visible duration.
-    // We use this same value to shrink the progress bar, so it's always
-    // perfectly in sync with when the snackbar will actually auto-dismiss.
-    _controller = AnimationController(vsync: this, duration: widget.duration)
-      ..addListener(() => setState(() {}))
+    _progress = AnimationController(vsync: this, duration: widget.duration)
       ..forward();
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _progress.dispose();
     super.dispose();
+  }
+
+  // background, accent, icon
+  (Color, Color, IconData) get _style => switch (widget.type) {
+    NeoSnackType.success => (
+    const Color(0xFFD1FAE5),
+    const Color(0xFF10B981),
+    Icons.check_circle_outline_rounded
+    ),
+    NeoSnackType.error => (
+    const Color(0xFFFEE2E2),
+    const Color(0xFFEF4444),
+    Icons.error_outline_rounded
+    ),
+    NeoSnackType.info => (
+    const Color(0xFFDBEAFE),
+    const Color(0xFF3B82F6),
+    Icons.info_outline_rounded
+    ),
+    NeoSnackType.warning => (
+    const Color(0xFFFEF3C7),
+    const Color(0xFFF59E0B),
+    Icons.warning_amber_rounded
+    ),
+  };
+
+  void _close(SnackBarClosedReason reason) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar(reason: reason);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(20.0),
-      child: Material(
-        // Material + color: transparent lets our custom Container below
-        // fully control the look, while still getting proper text/icon
-        // theming and ink behavior from the framework.
-        //color: Colors.transparent,
-        child: Container(
-          decoration: BoxDecoration(
-            color: bgMint,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.black, width: 2.5),
-            boxShadow: const [
-              BoxShadow(color: Colors.black, offset: Offset(4, 4), blurRadius: 0),
+    final (bg, accent, icon) = _style;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.black, width: 2.5),
+        boxShadow: const [
+          BoxShadow(color: Colors.black, offset: Offset(5, 5), blurRadius: 0),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Row 1: icon + title + close
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.black, width: 2),
+                ),
+                child: Icon(icon, color: Colors.black, size: 16),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  widget.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.fredoka(
+                    color: Colors.black,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              GestureDetector(
+                onTap: () => _close(SnackBarClosedReason.dismiss),
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(color: Colors.black, width: 2),
+                  ),
+                  child: const Icon(Icons.close_rounded,
+                      size: 14, color: Colors.black),
+                ),
+              ),
             ],
           ),
-          padding: const EdgeInsets.fromLTRB(14, 14, 10, 0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          const SizedBox(height: 4),
+
+          // Row 2: message gets the full width
+          Text(
+            widget.message,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.nunito(
+              color: Colors.black,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              height: 1.2,
+            ),
+          ),
+          const SizedBox(height: 6),
+
+          // Row 3: UNDO (optional) + countdown bar
+          Row(
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-
-                  const SizedBox(width: 10),
-
-                  // Title + message
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.title,
-                          style: GoogleFonts.nunito(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.black,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          widget.message,
-                          style: GoogleFonts.nunito(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black87,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-
-                  // UNDO pill button
-                  GestureDetector(
-                    onTap: () {
-                      widget.onUndo();
-                      widget.onClose();
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: undoGreen,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.black, width: 2),
-                      ),
-                      child: Text(
-                        'UNDO',
-                        style: GoogleFonts.nunito(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-
-                  // Close (X) button
-
-                ],
-              ),
-              const SizedBox(height: 10),
-
-              // Animated countdown progress bar — shrinks in sync with
-              // the SnackBar's own auto-dismiss duration.
-              // _controller runs 0.0 -> 1.0 over `duration`, so
-              // (1 - value) goes from 1.0 (full bar) down to 0.0 (empty).
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FractionallySizedBox(
-                  widthFactor: (1 - _controller.value).clamp(0.0, 1.0),
+              if (widget.onUndo != null) ...[
+                GestureDetector(
+                  onTap: () {
+                    widget.onUndo!();
+                    _close(SnackBarClosedReason.action);
+                  },
                   child: Container(
-                    height: 4,
+                    padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                     decoration: BoxDecoration(
-                      color: progressGreen,
-                      borderRadius: BorderRadius.circular(4),
+                      color: accent,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.black, width: 2),
+                    ),
+                    child: Text(
+                      'UNDO',
+                      style: GoogleFonts.fredoka(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Container(
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.black, width: 2),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: AnimatedBuilder(
+                      animation: _progress,
+                      builder: (_, __) => Align(
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: 1 - _progress.value,
+                          child: Container(color: accent),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

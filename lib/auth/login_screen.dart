@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:taskify/App_colors.dart';
+import 'package:taskify/constants/App_colors.dart';
 import 'package:taskify/auth/sign_up_screen.dart';
 import 'package:taskify/auth/widgets/bordered_text_field.dart';
 import 'package:taskify/auth/widgets/field_label.dart';

@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:taskify/App_colors.dart';
+import 'package:taskify/constants/App_colors.dart';
 import 'package:taskify/auth/widgets/bordered_text_field.dart';
 import 'package:taskify/auth/widgets/field_label.dart';
 import 'package:taskify/responsiveness.dart';
@@ -156,10 +156,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   onTap: authController.isLoading.value
                       ? null // prevents double-tap firing multiple signups while one is in flight
                       : () => authController.signUp(
-                          email: _emailController.text,
-                          password: _passwordController.text,
-                          context: context,
-                        ),
+                    name: _nameController.text,
+                    email: _emailController.text,
+                    password: _passwordController.text,
+                    context: context,
+                  ),
 
                   child: Container(
                     height: 54,

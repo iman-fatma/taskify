@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:taskify/App_colors.dart';
+import 'package:taskify/constants/App_colors.dart';
 
 void showAppSnackbar(
     BuildContext context, {

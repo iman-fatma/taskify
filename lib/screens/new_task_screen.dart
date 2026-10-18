@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:taskify/App_colors.dart';
+import 'package:taskify/constants/App_colors.dart';
 import 'package:taskify/responsiveness.dart';
 
 class NewTaskScreen extends StatefulWidget {
@@ -29,11 +29,52 @@ class _NewTaskScreenState extends State<NewTaskScreen> {
   String _selectedPriority = 'Medium';
   final List<String> _priorityOptions = ['High', 'Medium', 'Low'];
 
+  // Due date — null ka matlab user ne abhi koi date select nahi ki
+  DateTime? _selectedDueDate;
+
   // Sticky-note yellow palette
   static const Color bgYellow = Color(0xFFF7E58B);
   static const Color fieldYellow = Color(0xFFF4E27A);
   static const Color dashedBlue = Color(0xFF3A6FF7);
   static const Color headingBlue = Color(0xFF3A6FF7);
+
+  static const List<String> _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  // e.g. "15 Oct 2026"
+  String _formatDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+
+  // Date picker kholta hai aur selected date save karta hai
+  Future<void> _pickDueDate() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDueDate ?? today,
+      firstDate: today, // purani date select nahi ho sakti
+      lastDate: DateTime(now.year + 5),
+      builder: (context, child) {
+        // Date picker ko app ke theme colors ke sath match karte hain
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: headingBlue,
+              onPrimary: Colors.white,
+              onSurface: Colors.black,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
+      setState(() => _selectedDueDate = picked);
+    }
+  }
 
   @override
   void dispose() {
@@ -119,6 +160,90 @@ class _NewTaskScreenState extends State<NewTaskScreen> {
                         contentPadding: 15,
                       ),
                       const SizedBox(height: 20),
+
+                      // ---------------- DUE DATE ----------------
+                      Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: Text(
+                          'Due Date',
+                          style: GoogleFonts.nunito(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          // Tap karne par date picker khulta hai
+                          GestureDetector(
+                            onTap: _pickDueDate,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: _selectedDueDate != null
+                                    ? Colors.white
+                                    : AppColors.modalsheet,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.black,
+                                  width: _selectedDueDate != null ? 2.5 : 1.5,
+                                ),
+                                boxShadow: _selectedDueDate != null
+                                    ? [
+                                  const BoxShadow(
+                                    color: Colors.black,
+                                    offset: Offset(2, 2),
+                                  )
+                                ]
+                                    : null,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.calendar_today,
+                                      size: 18, color: Colors.black),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _selectedDueDate == null
+                                        ? 'Select date'
+                                        : _formatDate(_selectedDueDate!),
+                                    style: GoogleFonts.nunito(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          // Date hatane ke liye clear button
+                          if (_selectedDueDate != null) ...[
+                            const SizedBox(width: 10),
+                            GestureDetector(
+                              onTap: () =>
+                                  setState(() => _selectedDueDate = null),
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: Colors.white70,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                      color: Colors.black26, width: 1.5),
+                                ),
+                                child: const Icon(Icons.close,
+                                    size: 16, color: Colors.black87),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
                       Padding(
                         padding: const EdgeInsets.all(8.0),
                         child: Text('Select Card Color',
@@ -248,6 +373,7 @@ class _NewTaskScreenState extends State<NewTaskScreen> {
                             'description': desc,
                             'color': _selectedColor,
                             'priority': _selectedPriority,
+                            'dueDate': _selectedDueDate, // DateTime? (null ho sakti hai)
                           });
                         },
                         style: ElevatedButton.styleFrom(
